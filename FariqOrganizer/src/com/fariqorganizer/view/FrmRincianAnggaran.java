@@ -1,0 +1,371 @@
+package com.fariqorganizer.view;
+
+import com.fariqorganizer.dao.DetailAnggaranDao;
+import com.fariqorganizer.dao.ProjectEventDao;
+import com.fariqorganizer.dao.VendorDao;
+import com.fariqorganizer.model.DetailAnggaran;
+import com.fariqorganizer.model.ProjectEvent;
+import com.fariqorganizer.model.Vendor;
+import com.fariqorganizer.util.FormatUtil;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ * Form Transaksi Master-Detail: Rincian Anggaran & Penugasan/Penilaian Vendor (UC-08).
+ * Mendukung perhitungan otomatis subtotal, total rincian, dan sisa anggaran,
+ * serta penyimpanan atomik (commit/rollback) melalui DetailAnggaranDao.
+ */
+public class FrmRincianAnggaran extends JDialog {
+
+    private final ProjectEventDao projectDao = new ProjectEventDao();
+    private final VendorDao vendorDao = new VendorDao();
+    private final DetailAnggaranDao detailDao = new DetailAnggaranDao();
+
+    private final JComboBox<ProjectEvent> cmbProject = new JComboBox<>();
+    private final JComboBox<Object> cmbVendor = new JComboBox<>();
+    private final JTextField txtNamaItem = new JTextField(20);
+    private final JTextField txtJumlah = new JTextField("1", 6);
+    private final JTextField txtHarga = new JTextField(12);
+    private final JComboBox<String> cmbStatusItem = new JComboBox<>(
+            new String[]{"Belum Dipesan", "Dipesan", "Selesai"});
+    private final JComboBox<String> cmbNilaiVendor = new JComboBox<>(
+            new String[]{"Belum Dinilai", "1", "2", "3", "4", "5"});
+    private final JTextField txtCatatan = new JTextField(22);
+
+    private final JLabel lblAnggaranDisepakati = new JLabel("Rp0");
+    private final JLabel lblTotalRincian = new JLabel("Rp0");
+    private final JLabel lblSisaAnggaran = new JLabel("Rp0");
+
+    private final DefaultTableModel tableModel;
+    private final JTable table;
+    private final List<DetailAnggaran> draftItems = new ArrayList<>();
+
+    public FrmRincianAnggaran(Frame parent) {
+        super(parent, "Transaksi Rincian Anggaran & Penugasan Vendor (Master-Detail)", true);
+        setSize(980, 620);
+        setLocationRelativeTo(parent);
+
+        tableModel = new DefaultTableModel(
+                new Object[]{"Nama Item", "Vendor", "Jumlah", "Harga Satuan", "Subtotal", "Status Item", "Nilai (1-5)", "Catatan"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int col) { return false; }
+        };
+        table = new JTable(tableModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        initComponents();
+        muatReferensi();
+    }
+
+    private void initComponents() {
+        JPanel root = new JPanel(new BorderLayout(10, 10));
+        root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        // Panel Header Project
+        JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        headerPanel.setBorder(BorderFactory.createTitledBorder("1. Pilih Project Event (Header Transaksi)"));
+        headerPanel.add(new JLabel("Project Event:"));
+        headerPanel.add(cmbProject);
+
+        // Panel Input Detail Item
+        JPanel itemPanel = new JPanel(new GridBagLayout());
+        itemPanel.setBorder(BorderFactory.createTitledBorder("2. Tambah / Ubah Item Rincian Anggaran & Vendor"));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(4, 6, 4, 6);
+        g.fill = GridBagConstraints.HORIZONTAL;
+
+        g.gridx = 0; g.gridy = 0; itemPanel.add(new JLabel("Nama Item *"), g);
+        g.gridx = 1; itemPanel.add(txtNamaItem, g);
+        g.gridx = 2; itemPanel.add(new JLabel("Vendor (Opsional)"), g);
+        g.gridx = 3; itemPanel.add(cmbVendor, g);
+
+        g.gridx = 0; g.gridy = 1; itemPanel.add(new JLabel("Jumlah (>=1) *"), g);
+        g.gridx = 1; itemPanel.add(txtJumlah, g);
+        g.gridx = 2; itemPanel.add(new JLabel("Harga Satuan (Rp) *"), g);
+        g.gridx = 3; itemPanel.add(txtHarga, g);
+
+        g.gridx = 0; g.gridy = 2; itemPanel.add(new JLabel("Status Item"), g);
+        g.gridx = 1; itemPanel.add(cmbStatusItem, g);
+        g.gridx = 2; itemPanel.add(new JLabel("Nilai Vendor (1-5)"), g);
+        g.gridx = 3; itemPanel.add(cmbNilaiVendor, g);
+
+        g.gridx = 0; g.gridy = 3; itemPanel.add(new JLabel("Catatan Evaluasi"), g);
+        g.gridx = 1; g.gridwidth = 3; itemPanel.add(txtCatatan, g);
+
+        JPanel itemActions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnTambahItem = new JButton("Tambah Item");
+        JButton btnUbahItem = new JButton("Ubah Item Terpilih");
+        JButton btnHapusItem = new JButton("Hapus Item Terpilih");
+        itemActions.add(btnTambahItem);
+        itemActions.add(btnUbahItem);
+        itemActions.add(btnHapusItem);
+
+        JPanel north = new JPanel(new BorderLayout(6, 6));
+        north.add(headerPanel, BorderLayout.NORTH);
+        north.add(itemPanel, BorderLayout.CENTER);
+        north.add(itemActions, BorderLayout.SOUTH);
+
+        // Panel Ringkasan & Simpan Transaksi
+        JPanel summary = new JPanel(new GridLayout(1, 3, 12, 6));
+        summary.setBorder(BorderFactory.createTitledBorder("Ringkasan Anggaran Otomatis"));
+        summary.add(buatKotakRingkasan("Anggaran Disepakati", lblAnggaranDisepakati, new Color(27, 54, 93)));
+        summary.add(buatKotakRingkasan("Total Rincian", lblTotalRincian, new Color(23, 118, 108)));
+        summary.add(buatKotakRingkasan("Sisa Anggaran", lblSisaAnggaran, new Color(180, 83, 9)));
+
+        JButton btnSimpanTransaksi = new JButton("Simpan Transaksi ke Basis Data (Commit)");
+        btnSimpanTransaksi.setBackground(new Color(27, 54, 93));
+        btnSimpanTransaksi.setForeground(Color.WHITE);
+        btnSimpanTransaksi.setFont(new Font("SansSerif", Font.BOLD, 13));
+
+        JPanel south = new JPanel(new BorderLayout(10, 10));
+        south.add(summary, BorderLayout.CENTER);
+        south.add(btnSimpanTransaksi, BorderLayout.EAST);
+
+        root.add(north, BorderLayout.NORTH);
+        root.add(new JScrollPane(table), BorderLayout.CENTER);
+        root.add(south, BorderLayout.SOUTH);
+        setContentPane(root);
+
+        cmbProject.addActionListener(e -> muatDetailProject());
+        btnTambahItem.addActionListener(e -> tambahAtauUbahItem(false));
+        btnUbahItem.addActionListener(e -> tambahAtauUbahItem(true));
+        btnHapusItem.addActionListener(e -> hapusItemTerpilih());
+        btnSimpanTransaksi.addActionListener(e -> simpanTransaksi());
+
+        table.getSelectionModel().addListSelectionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row >= 0 && row < draftItems.size()) {
+                DetailAnggaran d = draftItems.get(row);
+                txtNamaItem.setText(d.getNamaItem());
+                txtJumlah.setText(String.valueOf(d.getJumlah()));
+                txtHarga.setText(d.getHargaSatuan().toPlainString());
+                cmbStatusItem.setSelectedItem(d.getStatusItem());
+                cmbNilaiVendor.setSelectedItem(d.getNilaiVendor() == null ? "Belum Dinilai" : String.valueOf(d.getNilaiVendor()));
+                txtCatatan.setText(d.getCatatanEvaluasi() == null ? "" : d.getCatatanEvaluasi());
+                pilihVendorCombo(d.getIdVendor());
+            }
+        });
+    }
+
+    private JPanel buatKotakRingkasan(String judul, JLabel nilai, Color warna) {
+        JPanel p = new JPanel(new BorderLayout());
+        JLabel l = new JLabel(judul);
+        l.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        nilai.setFont(new Font("SansSerif", Font.BOLD, 15));
+        nilai.setForeground(warna);
+        p.add(l, BorderLayout.NORTH);
+        p.add(nilai, BorderLayout.CENTER);
+        return p;
+    }
+
+    private void muatReferensi() {
+        try {
+            cmbVendor.removeAllItems();
+            cmbVendor.addItem("-- Tanpa Vendor --");
+            for (Vendor v : vendorDao.findActive()) {
+                cmbVendor.addItem(v);
+            }
+            cmbProject.removeAllItems();
+            for (ProjectEvent pe : projectDao.findAll()) {
+                cmbProject.addItem(pe);
+            }
+            muatDetailProject();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat data referensi: " + ex.getMessage(),
+                    "Kesalahan", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void pilihVendorCombo(Integer idVendor) {
+        if (idVendor == null) {
+            cmbVendor.setSelectedIndex(0);
+            return;
+        }
+        for (int i = 1; i < cmbVendor.getItemCount(); i++) {
+            Vendor v = (Vendor) cmbVendor.getItemAt(i);
+            if (v.getIdVendor() == idVendor) {
+                cmbVendor.setSelectedIndex(i);
+                return;
+            }
+        }
+        cmbVendor.setSelectedIndex(0);
+    }
+
+    private void muatDetailProject() {
+        ProjectEvent pe = (ProjectEvent) cmbProject.getSelectedItem();
+        draftItems.clear();
+        if (pe == null) {
+            refreshTabelDanRingkasan();
+            return;
+        }
+        try {
+            draftItems.addAll(detailDao.findByProject(pe.getIdProject()));
+            refreshTabelDanRingkasan();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat rincian anggaran: " + ex.getMessage(),
+                    "Kesalahan", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void tambahAtauUbahItem(boolean isUpdate) {
+        String namaItem = txtNamaItem.getText().trim();
+        if (namaItem.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nama item wajib diisi.", "Validasi", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int jumlah;
+        try {
+            jumlah = Integer.parseInt(txtJumlah.getText().trim());
+            if (jumlah < 1) {
+                JOptionPane.showMessageDialog(this, "Jumlah item minimal 1.", "Validasi", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Jumlah harus berupa bilangan bulat >= 1.", "Validasi", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        BigDecimal harga;
+        try {
+            harga = new BigDecimal(txtHarga.getText().trim());
+            if (harga.compareTo(BigDecimal.ZERO) < 0) {
+                JOptionPane.showMessageDialog(this, "Harga satuan tidak boleh bernilai negatif.", "Validasi", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Harga satuan harus berupa angka yang valid.", "Validasi", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int selectedRow = table.getSelectedRow();
+        if (isUpdate && selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih baris item pada tabel untuk diubah.", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        DetailAnggaran d = isUpdate ? draftItems.get(selectedRow) : new DetailAnggaran();
+        d.setNamaItem(namaItem);
+        d.setJumlah(jumlah);
+        d.setHargaSatuan(harga);
+        d.setSubtotal(harga.multiply(BigDecimal.valueOf(jumlah)));
+        d.setStatusItem(String.valueOf(cmbStatusItem.getSelectedItem()));
+
+        Object vObj = cmbVendor.getSelectedItem();
+        if (vObj instanceof Vendor) {
+            Vendor v = (Vendor) vObj;
+            d.setIdVendor(v.getIdVendor());
+            d.setNamaVendor(v.getNamaVendor());
+        } else {
+            d.setIdVendor(null);
+            d.setNamaVendor("-");
+        }
+
+        String nilaiStr = String.valueOf(cmbNilaiVendor.getSelectedItem());
+        d.setNilaiVendor("Belum Dinilai".equals(nilaiStr) ? null : Integer.parseInt(nilaiStr));
+        d.setCatatanEvaluasi(txtCatatan.getText().trim());
+
+        if (!isUpdate) {
+            draftItems.add(d);
+        }
+        refreshTabelDanRingkasan();
+        txtNamaItem.setText("");
+        txtJumlah.setText("1");
+        txtHarga.setText("");
+        txtCatatan.setText("");
+    }
+
+    private void hapusItemTerpilih() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih baris item yang ingin dihapus.", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int ok = JOptionPane.showConfirmDialog(this, "Hapus item terpilih dari daftar?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
+        if (ok == JOptionPane.YES_OPTION) {
+            draftItems.remove(row);
+            refreshTabelDanRingkasan();
+        }
+    }
+
+    private void refreshTabelDanRingkasan() {
+        tableModel.setRowCount(0);
+        BigDecimal total = BigDecimal.ZERO;
+        for (DetailAnggaran d : draftItems) {
+            BigDecimal sub = d.getHargaSatuan().multiply(BigDecimal.valueOf(d.getJumlah()));
+            d.setSubtotal(sub);
+            total = total.add(sub);
+            tableModel.addRow(new Object[]{
+                    d.getNamaItem(),
+                    d.getNamaVendor() == null ? "-" : d.getNamaVendor(),
+                    d.getJumlah(),
+                    FormatUtil.formatRupiah(d.getHargaSatuan()),
+                    FormatUtil.formatRupiah(sub),
+                    d.getStatusItem(),
+                    d.getNilaiVendor() == null ? "-" : d.getNilaiVendor(),
+                    d.getCatatanEvaluasi() == null ? "" : d.getCatatanEvaluasi()
+            });
+        }
+        ProjectEvent pe = (ProjectEvent) cmbProject.getSelectedItem();
+        BigDecimal disepakati = pe != null ? pe.getAnggaranDisepakati() : BigDecimal.ZERO;
+        BigDecimal sisa = disepakati.subtract(total);
+
+        lblAnggaranDisepakati.setText(FormatUtil.formatRupiah(disepakati));
+        lblTotalRincian.setText(FormatUtil.formatRupiah(total));
+        lblSisaAnggaran.setText(FormatUtil.formatRupiah(sisa));
+        lblSisaAnggaran.setForeground(sisa.compareTo(BigDecimal.ZERO) < 0 ? Color.RED : new Color(23, 118, 108));
+    }
+
+    private void simpanTransaksi() {
+        ProjectEvent pe = (ProjectEvent) cmbProject.getSelectedItem();
+        if (pe == null) {
+            JOptionPane.showMessageDialog(this, "Pilih project event terlebih dahulu.", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (DetailAnggaran d : draftItems) {
+            total = total.add(d.getHargaSatuan().multiply(BigDecimal.valueOf(d.getJumlah())));
+        }
+        if (total.compareTo(pe.getAnggaranDisepakati()) > 0) {
+            int ok = JOptionPane.showConfirmDialog(this,
+                    "Peringatan: Total rincian melebihi anggaran yang disepakati (sisa anggaran negatif).\n"
+                  + "Tetap simpan transaksi?",
+                    "Peringatan Selisih Anggaran", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (ok != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        try {
+            detailDao.simpanTransaksiAnggaran(pe.getIdProject(), draftItems);
+            pe.setTotalAnggaran(total);
+            JOptionPane.showMessageDialog(this,
+                    "Transaksi rincian anggaran berhasil disimpan (commit) dan total anggaran project diperbarui.");
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Transaksi gagal dan telah dibatalkan (rollback):\n" + ex.getMessage(),
+                    "Kesalahan Transaksi", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}
