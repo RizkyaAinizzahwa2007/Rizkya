@@ -7,6 +7,7 @@ import com.fariqorganizer.model.DetailAnggaran;
 import com.fariqorganizer.model.ProjectEvent;
 import com.fariqorganizer.model.Vendor;
 import com.fariqorganizer.util.FormatUtil;
+import com.fariqorganizer.util.UITheme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -33,11 +34,6 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Form Transaksi Master-Detail: Rincian Anggaran & Penugasan/Penilaian Vendor (UC-08).
- * Mendukung perhitungan otomatis subtotal, total rincian, dan sisa anggaran,
- * serta penyimpanan atomik (commit/rollback) melalui DetailAnggaranDao.
- */
 public class FrmRincianAnggaran extends JDialog {
 
     private final ProjectEventDao projectDao = new ProjectEventDao();
@@ -64,8 +60,8 @@ public class FrmRincianAnggaran extends JDialog {
     private final List<DetailAnggaran> draftItems = new ArrayList<>();
 
     public FrmRincianAnggaran(Frame parent) {
-        super(parent, "Transaksi Rincian Anggaran & Penugasan Vendor (Master-Detail)", true);
-        setSize(980, 620);
+        super(parent, "Transaksi Rincian Anggaran & Penugasan Vendor - Fariq Organizer", true);
+        setSize(1040, 680);
         setLocationRelativeTo(parent);
 
         tableModel = new DefaultTableModel(
@@ -75,77 +71,94 @@ public class FrmRincianAnggaran extends JDialog {
         };
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        UITheme.styleTable(table);
         initComponents();
         muatReferensi();
     }
 
     private void initComponents() {
-        JPanel root = new JPanel(new BorderLayout(10, 10));
-        root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(UITheme.BG_CANVAS);
+        root.add(UITheme.createModuleHeader("Transaksi Rincian Anggaran & Penugasan Vendor",
+                "Penyusunan biaya acara master-detail dengan hitung otomatis & transaksi commit/rollback", this), BorderLayout.NORTH);
 
-        // Panel Header Project
-        JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
-        headerPanel.setBorder(BorderFactory.createTitledBorder("1. Pilih Project Event (Header Transaksi)"));
-        headerPanel.add(new JLabel("Project Event:"));
+        JPanel body = new JPanel(new BorderLayout(0, 10));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(12, 18, 14, 18));
+
+        JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        headerPanel.setBackground(UITheme.CARD_WHITE);
+        headerPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                BorderFactory.createEmptyBorder(2, 8, 2, 8)));
+        headerPanel.add(UITheme.createLabel("1. Pilih Project Event:"));
         headerPanel.add(cmbProject);
 
-        // Panel Input Detail Item
         JPanel itemPanel = new JPanel(new GridBagLayout());
-        itemPanel.setBorder(BorderFactory.createTitledBorder("2. Tambah / Ubah Item Rincian Anggaran & Vendor"));
+        itemPanel.setBackground(UITheme.CARD_WHITE);
+        itemPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                BorderFactory.createEmptyBorder(10, 14, 10, 14)));
+        UITheme.styleField(txtNamaItem);
+        UITheme.styleField(txtJumlah);
+        UITheme.styleField(txtHarga);
+        UITheme.styleField(txtCatatan);
+
         GridBagConstraints g = new GridBagConstraints();
         g.insets = new Insets(4, 6, 4, 6);
         g.fill = GridBagConstraints.HORIZONTAL;
 
-        g.gridx = 0; g.gridy = 0; itemPanel.add(new JLabel("Nama Item *"), g);
-        g.gridx = 1; itemPanel.add(txtNamaItem, g);
-        g.gridx = 2; itemPanel.add(new JLabel("Vendor (Opsional)"), g);
-        g.gridx = 3; itemPanel.add(cmbVendor, g);
+        g.gridx = 0; g.gridy = 0; g.weightx = 0.14; itemPanel.add(UITheme.createLabel("Nama Item *"), g);
+        g.gridx = 1; g.weightx = 0.36; itemPanel.add(txtNamaItem, g);
+        g.gridx = 2; g.weightx = 0.15; itemPanel.add(UITheme.createLabel("Vendor (Opsional)"), g);
+        g.gridx = 3; g.weightx = 0.35; itemPanel.add(cmbVendor, g);
 
-        g.gridx = 0; g.gridy = 1; itemPanel.add(new JLabel("Jumlah (>=1) *"), g);
+        g.gridx = 0; g.gridy = 1; itemPanel.add(UITheme.createLabel("Jumlah (>=1) *"), g);
         g.gridx = 1; itemPanel.add(txtJumlah, g);
-        g.gridx = 2; itemPanel.add(new JLabel("Harga Satuan (Rp) *"), g);
+        g.gridx = 2; itemPanel.add(UITheme.createLabel("Harga Satuan (Rp) *"), g);
         g.gridx = 3; itemPanel.add(txtHarga, g);
 
-        g.gridx = 0; g.gridy = 2; itemPanel.add(new JLabel("Status Item"), g);
+        g.gridx = 0; g.gridy = 2; itemPanel.add(UITheme.createLabel("Status Item"), g);
         g.gridx = 1; itemPanel.add(cmbStatusItem, g);
-        g.gridx = 2; itemPanel.add(new JLabel("Nilai Vendor (1-5)"), g);
+        g.gridx = 2; itemPanel.add(UITheme.createLabel("Nilai Vendor (1-5)"), g);
         g.gridx = 3; itemPanel.add(cmbNilaiVendor, g);
 
-        g.gridx = 0; g.gridy = 3; itemPanel.add(new JLabel("Catatan Evaluasi"), g);
+        g.gridx = 0; g.gridy = 3; itemPanel.add(UITheme.createLabel("Catatan Evaluasi"), g);
         g.gridx = 1; g.gridwidth = 3; itemPanel.add(txtCatatan, g);
 
-        JPanel itemActions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambahItem = new JButton("Tambah Item");
-        JButton btnUbahItem = new JButton("Ubah Item Terpilih");
-        JButton btnHapusItem = new JButton("Hapus Item Terpilih");
+        JPanel itemActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        itemActions.setOpaque(false);
+        JButton btnTambahItem = UITheme.primaryBtn("Tambah Item");
+        JButton btnUbahItem = UITheme.warningBtn("Ubah Item Terpilih");
+        JButton btnHapusItem = UITheme.dangerBtn("Hapus Item Terpilih");
         itemActions.add(btnTambahItem);
         itemActions.add(btnUbahItem);
         itemActions.add(btnHapusItem);
 
-        JPanel north = new JPanel(new BorderLayout(6, 6));
+        JPanel north = new JPanel(new BorderLayout(0, 8));
+        north.setOpaque(false);
         north.add(headerPanel, BorderLayout.NORTH);
         north.add(itemPanel, BorderLayout.CENTER);
         north.add(itemActions, BorderLayout.SOUTH);
 
-        // Panel Ringkasan & Simpan Transaksi
-        JPanel summary = new JPanel(new GridLayout(1, 3, 12, 6));
-        summary.setBorder(BorderFactory.createTitledBorder("Ringkasan Anggaran Otomatis"));
-        summary.add(buatKotakRingkasan("Anggaran Disepakati", lblAnggaranDisepakati, new Color(27, 54, 93)));
-        summary.add(buatKotakRingkasan("Total Rincian", lblTotalRincian, new Color(23, 118, 108)));
-        summary.add(buatKotakRingkasan("Sisa Anggaran", lblSisaAnggaran, new Color(180, 83, 9)));
+        JPanel summary = new JPanel(new GridLayout(1, 3, 12, 0));
+        summary.setOpaque(false);
+        summary.add(buatKotakRingkasan("Anggaran Disepakati", lblAnggaranDisepakati, UITheme.NAVY));
+        summary.add(buatKotakRingkasan("Total Rincian", lblTotalRincian, UITheme.PRIMARY));
+        summary.add(buatKotakRingkasan("Sisa Anggaran", lblSisaAnggaran, UITheme.TEAL));
 
-        JButton btnSimpanTransaksi = new JButton("Simpan Transaksi ke Basis Data (Commit)");
-        btnSimpanTransaksi.setBackground(new Color(27, 54, 93));
-        btnSimpanTransaksi.setForeground(Color.WHITE);
-        btnSimpanTransaksi.setFont(new Font("SansSerif", Font.BOLD, 13));
+        JButton btnSimpanTransaksi = UITheme.successBtn("Simpan Transaksi (Commit)");
+        btnSimpanTransaksi.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
-        JPanel south = new JPanel(new BorderLayout(10, 10));
+        JPanel south = new JPanel(new BorderLayout(12, 0));
+        south.setOpaque(false);
         south.add(summary, BorderLayout.CENTER);
         south.add(btnSimpanTransaksi, BorderLayout.EAST);
 
-        root.add(north, BorderLayout.NORTH);
-        root.add(new JScrollPane(table), BorderLayout.CENTER);
-        root.add(south, BorderLayout.SOUTH);
+        body.add(north, BorderLayout.NORTH);
+        body.add(new JScrollPane(table), BorderLayout.CENTER);
+        body.add(south, BorderLayout.SOUTH);
+        root.add(body, BorderLayout.CENTER);
         setContentPane(root);
 
         cmbProject.addActionListener(e -> muatDetailProject());
@@ -170,10 +183,17 @@ public class FrmRincianAnggaran extends JDialog {
     }
 
     private JPanel buatKotakRingkasan(String judul, JLabel nilai, Color warna) {
-        JPanel p = new JPanel(new BorderLayout());
+        JPanel p = new JPanel(new BorderLayout(0, 3));
+        p.setBackground(UITheme.CARD_WHITE);
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 4, 0, 0, warna),
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                        BorderFactory.createEmptyBorder(8, 12, 8, 12))));
         JLabel l = new JLabel(judul);
-        l.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        nilai.setFont(new Font("SansSerif", Font.BOLD, 15));
+        l.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        l.setForeground(UITheme.TEXT_MUTED);
+        nilai.setFont(new Font("Segoe UI", Font.BOLD, 15));
         nilai.setForeground(warna);
         p.add(l, BorderLayout.NORTH);
         p.add(nilai, BorderLayout.CENTER);
@@ -184,13 +204,9 @@ public class FrmRincianAnggaran extends JDialog {
         try {
             cmbVendor.removeAllItems();
             cmbVendor.addItem("-- Tanpa Vendor --");
-            for (Vendor v : vendorDao.findActive()) {
-                cmbVendor.addItem(v);
-            }
+            for (Vendor v : vendorDao.findActive()) cmbVendor.addItem(v);
             cmbProject.removeAllItems();
-            for (ProjectEvent pe : projectDao.findAll()) {
-                cmbProject.addItem(pe);
-            }
+            for (ProjectEvent pe : projectDao.findAll()) cmbProject.addItem(pe);
             muatDetailProject();
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this, "Gagal memuat data referensi: " + ex.getMessage(),
@@ -199,16 +215,10 @@ public class FrmRincianAnggaran extends JDialog {
     }
 
     private void pilihVendorCombo(Integer idVendor) {
-        if (idVendor == null) {
-            cmbVendor.setSelectedIndex(0);
-            return;
-        }
+        if (idVendor == null) { cmbVendor.setSelectedIndex(0); return; }
         for (int i = 1; i < cmbVendor.getItemCount(); i++) {
             Vendor v = (Vendor) cmbVendor.getItemAt(i);
-            if (v.getIdVendor() == idVendor) {
-                cmbVendor.setSelectedIndex(i);
-                return;
-            }
+            if (v.getIdVendor() == idVendor) { cmbVendor.setSelectedIndex(i); return; }
         }
         cmbVendor.setSelectedIndex(0);
     }
@@ -216,10 +226,7 @@ public class FrmRincianAnggaran extends JDialog {
     private void muatDetailProject() {
         ProjectEvent pe = (ProjectEvent) cmbProject.getSelectedItem();
         draftItems.clear();
-        if (pe == null) {
-            refreshTabelDanRingkasan();
-            return;
-        }
+        if (pe == null) { refreshTabelDanRingkasan(); return; }
         try {
             draftItems.addAll(detailDao.findByProject(pe.getIdProject()));
             refreshTabelDanRingkasan();
@@ -285,9 +292,7 @@ public class FrmRincianAnggaran extends JDialog {
         d.setNilaiVendor("Belum Dinilai".equals(nilaiStr) ? null : Integer.parseInt(nilaiStr));
         d.setCatatanEvaluasi(txtCatatan.getText().trim());
 
-        if (!isUpdate) {
-            draftItems.add(d);
-        }
+        if (!isUpdate) draftItems.add(d);
         refreshTabelDanRingkasan();
         txtNamaItem.setText("");
         txtJumlah.setText("1");
@@ -333,7 +338,7 @@ public class FrmRincianAnggaran extends JDialog {
         lblAnggaranDisepakati.setText(FormatUtil.formatRupiah(disepakati));
         lblTotalRincian.setText(FormatUtil.formatRupiah(total));
         lblSisaAnggaran.setText(FormatUtil.formatRupiah(sisa));
-        lblSisaAnggaran.setForeground(sisa.compareTo(BigDecimal.ZERO) < 0 ? Color.RED : new Color(23, 118, 108));
+        lblSisaAnggaran.setForeground(sisa.compareTo(BigDecimal.ZERO) < 0 ? UITheme.DANGER : UITheme.TEAL);
     }
 
     private void simpanTransaksi() {
@@ -342,19 +347,15 @@ public class FrmRincianAnggaran extends JDialog {
             JOptionPane.showMessageDialog(this, "Pilih project event terlebih dahulu.", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
-
         BigDecimal total = BigDecimal.ZERO;
         for (DetailAnggaran d : draftItems) {
             total = total.add(d.getHargaSatuan().multiply(BigDecimal.valueOf(d.getJumlah())));
         }
         if (total.compareTo(pe.getAnggaranDisepakati()) > 0) {
             int ok = JOptionPane.showConfirmDialog(this,
-                    "Peringatan: Total rincian melebihi anggaran yang disepakati (sisa anggaran negatif).\n"
-                  + "Tetap simpan transaksi?",
+                    "Peringatan: Total rincian melebihi anggaran yang disepakati (sisa anggaran negatif).\nTetap simpan transaksi?",
                     "Peringatan Selisih Anggaran", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (ok != JOptionPane.YES_OPTION) {
-                return;
-            }
+            if (ok != JOptionPane.YES_OPTION) return;
         }
 
         try {

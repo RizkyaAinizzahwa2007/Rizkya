@@ -10,6 +10,7 @@ import com.fariqorganizer.model.Vendor;
 import com.fariqorganizer.util.FormatUtil;
 import com.fariqorganizer.util.ReportUtil;
 import com.fariqorganizer.util.SessionManager;
+import com.fariqorganizer.util.UITheme;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -32,12 +33,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Form Pusat Laporan (KF-13, KF-14, KF-15, KF-16):
- * 1. Laporan Progress Project Event (lap_progress_project.jrxml)
- * 2. Laporan Rekap Anggaran per Event (lap_rekap_anggaran.jrxml)
- * 3. Laporan Evaluasi Kinerja Vendor (lap_evaluasi_vendor.jrxml)
- */
 public class FrmLaporan extends JDialog {
 
     private final ProjectEventDao projectDao = new ProjectEventDao();
@@ -53,9 +48,10 @@ public class FrmLaporan extends JDialog {
 
     public FrmLaporan(Frame parent) {
         super(parent, "Pusat Laporan & Ekspor PDF - Fariq Organizer", true);
-        setSize(920, 560);
+        setSize(980, 600);
         setLocationRelativeTo(parent);
         isiJenisSesuaiPeran();
+        UITheme.styleTable(table);
         initComponents();
         muatProject();
         tampilkanPratinjau();
@@ -76,30 +72,47 @@ public class FrmLaporan extends JDialog {
     }
 
     private void initComponents() {
-        JPanel root = new JPanel(new BorderLayout(10, 10));
-        root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(UITheme.BG_CANVAS);
+        root.add(UITheme.createModuleHeader("Pusat Laporan & Ekspor PDF",
+                "Pratinjau dan cetak 3 laporan JasperReports (Progress, Rekap Anggaran, Evaluasi Vendor)", this), BorderLayout.NORTH);
 
-        JPanel filter = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        filter.setBorder(BorderFactory.createTitledBorder("Parameter Laporan"));
-        filter.add(new JLabel("Jenis Laporan:"));
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(14, 18, 16, 18));
+
+        JPanel filter = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        filter.setBackground(UITheme.CARD_WHITE);
+        filter.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        filter.add(UITheme.createLabel("Jenis:"));
         filter.add(cmbJenis);
-        filter.add(new JLabel("Status:"));
+        filter.add(UITheme.createLabel("Status:"));
         filter.add(cmbStatus);
-        filter.add(new JLabel("Project:"));
+        filter.add(UITheme.createLabel("Project:"));
         filter.add(cmbProject);
 
-        JButton btnTampil = new JButton("Tampilkan");
-        JButton btnCetak = new JButton("Cetak / JasperViewer");
-        JButton btnPdf = new JButton("Ekspor PDF");
+        JButton btnTampil = UITheme.primaryBtn("Tampilkan");
+        JButton btnCetak = UITheme.warningBtn("JasperViewer");
+        JButton btnPdf = UITheme.successBtn("Ekspor PDF");
         filter.add(btnTampil);
         filter.add(btnCetak);
         filter.add(btnPdf);
 
-        lblRingkasan.setFont(new Font("SansSerif", Font.BOLD, 12));
+        JPanel summaryBar = new JPanel(new BorderLayout());
+        summaryBar.setBackground(UITheme.CARD_WHITE);
+        summaryBar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                BorderFactory.createEmptyBorder(10, 14, 10, 14)));
+        lblRingkasan.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblRingkasan.setForeground(UITheme.NAVY);
+        summaryBar.add(lblRingkasan, BorderLayout.CENTER);
 
-        root.add(filter, BorderLayout.NORTH);
-        root.add(new JScrollPane(table), BorderLayout.CENTER);
-        root.add(lblRingkasan, BorderLayout.SOUTH);
+        body.add(filter, BorderLayout.NORTH);
+        body.add(new JScrollPane(table), BorderLayout.CENTER);
+        body.add(summaryBar, BorderLayout.SOUTH);
+        root.add(body, BorderLayout.CENTER);
         setContentPane(root);
 
         cmbJenis.addActionListener(e -> tampilkanPratinjau());
@@ -111,9 +124,7 @@ public class FrmLaporan extends JDialog {
     private void muatProject() {
         try {
             cmbProject.removeAllItems();
-            for (ProjectEvent p : projectDao.findAll()) {
-                cmbProject.addItem(p);
-            }
+            for (ProjectEvent p : projectDao.findAll()) cmbProject.addItem(p);
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this, "Gagal memuat daftar project: " + ex.getMessage(),
                     "Kesalahan", JOptionPane.ERROR_MESSAGE);
@@ -147,8 +158,8 @@ public class FrmLaporan extends JDialog {
                     }
                     BigDecimal sisa = pe.getAnggaranDisepakati().subtract(total);
                     lblRingkasan.setText("Anggaran Disepakati: " + FormatUtil.formatRupiah(pe.getAnggaranDisepakati())
-                            + " | Total Rincian: " + FormatUtil.formatRupiah(total)
-                            + " | Sisa: " + FormatUtil.formatRupiah(sisa));
+                            + "  |  Total Rincian: " + FormatUtil.formatRupiah(total)
+                            + "  |  Sisa: " + FormatUtil.formatRupiah(sisa));
                 }
                 table.setModel(m);
             } else {
@@ -162,6 +173,7 @@ public class FrmLaporan extends JDialog {
                 table.setModel(m);
                 lblRingkasan.setText("Total Vendor terdaftar: " + vendors.size() + " | Berkas: lap_evaluasi_vendor.jrxml");
             }
+            UITheme.styleTable(table);
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this, "Gagal memuat pratinjau laporan: " + ex.getMessage(),
                     "Kesalahan", JOptionPane.ERROR_MESSAGE);
@@ -193,9 +205,7 @@ public class FrmLaporan extends JDialog {
         if (exportPdf) {
             JFileChooser fc = new JFileChooser();
             fc.setSelectedFile(new File(jrxml.replace(".jrxml", ".pdf")));
-            if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-                return;
-            }
+            if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
             outPdf = fc.getSelectedFile();
         }
 

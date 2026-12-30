@@ -2,6 +2,7 @@ package com.fariqorganizer.view;
 
 import com.fariqorganizer.dao.KlienDao;
 import com.fariqorganizer.model.Klien;
+import com.fariqorganizer.util.UITheme;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Frame;
@@ -36,8 +37,8 @@ public class FrmKlien extends JDialog {
     private int selectedId = -1;
 
     public FrmKlien(Frame parent) {
-        super(parent, "Master Data Klien", true);
-        setSize(820, 520);
+        super(parent, "Master Data Klien - Fariq Organizer", true);
+        setSize(920, 600);
         setLocationRelativeTo(parent);
 
         tableModel = new DefaultTableModel(
@@ -47,59 +48,81 @@ public class FrmKlien extends JDialog {
         };
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        UITheme.styleTable(table);
         initComponents();
         muatData("");
     }
 
     private void initComponents() {
-        JPanel root = new JPanel(new BorderLayout(10, 10));
-        root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(UITheme.BG_CANVAS);
+        root.add(UITheme.createModuleHeader("Master Data Klien",
+                "Kelola data pelanggan perorangan, instansi, dan perusahaan", this), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(14, 18, 16, 18));
 
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createTitledBorder("Form Data Klien"));
+        form.setBackground(UITheme.CARD_WHITE);
+        form.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+        UITheme.styleField(txtNama);
+        UITheme.styleField(txtInstansi);
+        UITheme.styleField(txtTelepon);
+        UITheme.styleField(txtEmail);
+        UITheme.styleField(txtAlamat);
+        UITheme.styleField(txtCari);
+
         GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(4, 6, 4, 6);
+        g.insets = new Insets(5, 6, 5, 6);
         g.fill = GridBagConstraints.HORIZONTAL;
 
-        g.gridx = 0; g.gridy = 0; form.add(new JLabel("Nama Klien *"), g);
-        g.gridx = 1; form.add(txtNama, g);
-        g.gridx = 2; form.add(new JLabel("Instansi"), g);
-        g.gridx = 3; form.add(txtInstansi, g);
+        g.gridx = 0; g.gridy = 0; g.weightx = 0.14; form.add(UITheme.createLabel("Nama Klien *"), g);
+        g.gridx = 1; g.weightx = 0.36; form.add(txtNama, g);
+        g.gridx = 2; g.weightx = 0.14; form.add(UITheme.createLabel("Instansi"), g);
+        g.gridx = 3; g.weightx = 0.36; form.add(txtInstansi, g);
 
-        g.gridx = 0; g.gridy = 1; form.add(new JLabel("No. Telepon *"), g);
+        g.gridx = 0; g.gridy = 1; form.add(UITheme.createLabel("No. Telepon *"), g);
         g.gridx = 1; form.add(txtTelepon, g);
-        g.gridx = 2; form.add(new JLabel("Email"), g);
+        g.gridx = 2; form.add(UITheme.createLabel("Email"), g);
         g.gridx = 3; form.add(txtEmail, g);
 
-        g.gridx = 0; g.gridy = 2; form.add(new JLabel("Alamat"), g);
+        g.gridx = 0; g.gridy = 2; form.add(UITheme.createLabel("Alamat"), g);
         g.gridx = 1; g.gridwidth = 3; form.add(txtAlamat, g);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambah = new JButton("Tambah");
-        JButton btnUbah = new JButton("Ubah");
-        JButton btnHapus = new JButton("Hapus");
-        JButton btnReset = new JButton("Reset");
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        actions.setOpaque(false);
+        JButton btnTambah = UITheme.primaryBtn("Tambah");
+        JButton btnUbah = UITheme.warningBtn("Ubah");
+        JButton btnHapus = UITheme.dangerBtn("Hapus");
+        JButton btnReset = UITheme.secondaryBtn("Reset");
         actions.add(btnTambah);
         actions.add(btnUbah);
         actions.add(btnHapus);
         actions.add(btnReset);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnCari = new JButton("Cari");
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        searchPanel.setOpaque(false);
+        JButton btnCari = UITheme.successBtn("Cari");
         searchPanel.add(new JLabel("Cari:"));
         searchPanel.add(txtCari);
         searchPanel.add(btnCari);
 
         JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(false);
         topBar.add(actions, BorderLayout.WEST);
         topBar.add(searchPanel, BorderLayout.EAST);
 
-        JPanel north = new JPanel(new BorderLayout(6, 6));
+        JPanel north = new JPanel(new BorderLayout(0, 8));
+        north.setOpaque(false);
         north.add(form, BorderLayout.CENTER);
         north.add(topBar, BorderLayout.SOUTH);
 
-        root.add(north, BorderLayout.NORTH);
-        root.add(new JScrollPane(table), BorderLayout.CENTER);
+        body.add(north, BorderLayout.NORTH);
+        body.add(new JScrollPane(table), BorderLayout.CENTER);
+        root.add(body, BorderLayout.CENTER);
         setContentPane(root);
 
         table.getSelectionModel().addListSelectionListener(e -> {

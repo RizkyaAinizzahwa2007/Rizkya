@@ -22,6 +22,20 @@ public class ReportUtil {
      * Mencari berkas laporan pada folder distribusi / proyek.
      */
     public static File resolveReportFile(String fileName) throws FileNotFoundException {
+        try {
+            File loc = new File(ReportUtil.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File appDir = loc.isFile() ? loc.getParentFile() : loc;
+            File[] direct = {
+                new File(appDir, "laporan/" + fileName),
+                new File(appDir.getParentFile(), "laporan/" + fileName)
+            };
+            for (File f : direct) {
+                if (f != null && f.exists() && f.isFile()) {
+                    return f;
+                }
+            }
+        } catch (Exception ignored) {
+        }
         for (String dir : REPORT_DIRS) {
             File f = new File(dir, fileName);
             if (f.exists() && f.isFile()) {

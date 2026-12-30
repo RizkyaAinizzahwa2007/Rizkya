@@ -1,11 +1,14 @@
 package com.fariqorganizer.util;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
 /**
@@ -16,21 +19,39 @@ public class KoneksiDB {
     private static final String CONFIG_FILE = "db.properties";
     private static Properties props;
 
+    private static File getAppDir() {
+        try {
+            File loc = new File(KoneksiDB.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return loc.isFile() ? loc.getParentFile() : loc;
+        } catch (Exception ex) {
+            return new File(".");
+        }
+    }
+
     private static Properties loadProperties() throws IOException {
         if (props == null) {
             props = new Properties();
-            String[] candidates = {"config/" + CONFIG_FILE, CONFIG_FILE, "FariqOrganizer/" + CONFIG_FILE};
+            File appDir = getAppDir();
+            List<File> candidates = new ArrayList<>();
+            candidates.add(new File(appDir, "config/" + CONFIG_FILE));
+            candidates.add(new File(appDir, CONFIG_FILE));
+            candidates.add(new File(appDir.getParentFile(), "config/" + CONFIG_FILE));
+            candidates.add(new File(appDir.getParentFile(), CONFIG_FILE));
+            candidates.add(new File("config/" + CONFIG_FILE));
+            candidates.add(new File(CONFIG_FILE));
+            candidates.add(new File("FariqOrganizer/" + CONFIG_FILE));
+
             boolean loaded = false;
-            for (String path : candidates) {
-                try (InputStream in = new FileInputStream(path)) {
-                    props.load(in);
-                    loaded = true;
-                    break;
-                } catch (IOException ignored) {
+            for (File f : candidates) {
+                if (f != null && f.exists() && f.isFile()) {
+                    try (InputStream in = new FileInputStream(f)) {
+                        props.load(in);
+                        loaded = true;
+                        break;
+                    }
                 }
             }
             if (!loaded) {
-                // Fallback: baca dari classpath jika tidak ditemukan di direktori kerja
                 try (InputStream cp = KoneksiDB.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
                     if (cp == null) {
                         throw new IOException("Berkas konfigurasi " + CONFIG_FILE + " tidak ditemukan.");

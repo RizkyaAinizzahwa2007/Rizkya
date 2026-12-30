@@ -8,6 +8,7 @@ import com.fariqorganizer.model.PaketEvent;
 import com.fariqorganizer.model.ProjectEvent;
 import com.fariqorganizer.util.FormatUtil;
 import com.fariqorganizer.util.SessionManager;
+import com.fariqorganizer.util.UITheme;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Frame;
@@ -59,8 +60,8 @@ public class FrmProjectEvent extends JDialog {
     private int selectedId = -1;
 
     public FrmProjectEvent(Frame parent) {
-        super(parent, "Pengelolaan Project Event & Progres", true);
-        setSize(960, 580);
+        super(parent, "Pengelolaan Project Event & Progres - Fariq Organizer", true);
+        setSize(1020, 640);
         setLocationRelativeTo(parent);
 
         tableModel = new DefaultTableModel(
@@ -70,56 +71,76 @@ public class FrmProjectEvent extends JDialog {
         };
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        UITheme.styleTable(table);
         initComponents();
         muatCombo();
         muatData();
     }
 
     private void initComponents() {
-        JPanel root = new JPanel(new BorderLayout(10, 10));
-        root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(UITheme.BG_CANVAS);
+        root.add(UITheme.createModuleHeader("Pengelolaan Project Event & Progres",
+                "Buat jadwal acara baru, hubungkan klien & paket, serta perbarui progres 0-100%", this), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(14, 18, 16, 18));
 
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createTitledBorder("Data Project Event"));
+        form.setBackground(UITheme.CARD_WHITE);
+        form.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_SOFT, 1),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+        UITheme.styleField(txtKode);
+        UITheme.styleField(txtNamaEvent);
+        UITheme.styleField(txtTanggal);
+        UITheme.styleField(txtLokasi);
+        UITheme.styleField(txtAnggaran);
+        UITheme.styleField(txtCari);
+
         GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(4, 6, 4, 6);
+        g.insets = new Insets(5, 6, 5, 6);
         g.fill = GridBagConstraints.HORIZONTAL;
 
-        g.gridx = 0; g.gridy = 0; form.add(new JLabel("Kode Project *"), g);
-        g.gridx = 1; form.add(txtKode, g);
-        g.gridx = 2; form.add(new JLabel("Nama Event *"), g);
-        g.gridx = 3; form.add(txtNamaEvent, g);
+        g.gridx = 0; g.gridy = 0; g.weightx = 0.14; form.add(UITheme.createLabel("Kode Project *"), g);
+        g.gridx = 1; g.weightx = 0.36; form.add(txtKode, g);
+        g.gridx = 2; g.weightx = 0.16; form.add(UITheme.createLabel("Nama Event *"), g);
+        g.gridx = 3; g.weightx = 0.34; form.add(txtNamaEvent, g);
 
-        g.gridx = 0; g.gridy = 1; form.add(new JLabel("Klien *"), g);
+        g.gridx = 0; g.gridy = 1; form.add(UITheme.createLabel("Klien *"), g);
         g.gridx = 1; form.add(cmbKlien, g);
-        g.gridx = 2; form.add(new JLabel("Paket Event *"), g);
+        g.gridx = 2; form.add(UITheme.createLabel("Paket Event *"), g);
         g.gridx = 3; form.add(cmbPaket, g);
 
-        g.gridx = 0; g.gridy = 2; form.add(new JLabel("Tanggal (YYYY-MM-DD) *"), g);
+        g.gridx = 0; g.gridy = 2; form.add(UITheme.createLabel("Tanggal (YYYY-MM-DD) *"), g);
         g.gridx = 1; form.add(txtTanggal, g);
-        g.gridx = 2; form.add(new JLabel("Lokasi Event *"), g);
+        g.gridx = 2; form.add(UITheme.createLabel("Lokasi Event *"), g);
         g.gridx = 3; form.add(txtLokasi, g);
 
-        g.gridx = 0; g.gridy = 3; form.add(new JLabel("Anggaran Disepakati *"), g);
+        g.gridx = 0; g.gridy = 3; form.add(UITheme.createLabel("Anggaran Disepakati *"), g);
         g.gridx = 1; form.add(txtAnggaran, g);
-        g.gridx = 2; form.add(new JLabel("Status / Progres (%)"), g);
-        JPanel statusProg = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        g.gridx = 2; form.add(UITheme.createLabel("Status / Progres (%)"), g);
+        JPanel statusProg = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        statusProg.setOpaque(false);
         statusProg.add(cmbStatus);
         statusProg.add(spnProgres);
         g.gridx = 3; form.add(statusProg, g);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambah = new JButton("Tambah");
-        JButton btnUbah = new JButton("Ubah / Update Progres");
-        JButton btnHapus = new JButton("Hapus");
-        JButton btnReset = new JButton("Reset");
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        actions.setOpaque(false);
+        JButton btnTambah = UITheme.primaryBtn("Tambah");
+        JButton btnUbah = UITheme.warningBtn("Ubah / Update Progres");
+        JButton btnHapus = UITheme.dangerBtn("Hapus");
+        JButton btnReset = UITheme.secondaryBtn("Reset");
         actions.add(btnTambah);
         actions.add(btnUbah);
         actions.add(btnHapus);
         actions.add(btnReset);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnCari = new JButton("Cari");
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        searchPanel.setOpaque(false);
+        JButton btnCari = UITheme.successBtn("Cari");
         searchPanel.add(new JLabel("Status:"));
         searchPanel.add(cmbFilterStatus);
         searchPanel.add(new JLabel("Cari:"));
@@ -127,15 +148,18 @@ public class FrmProjectEvent extends JDialog {
         searchPanel.add(btnCari);
 
         JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(false);
         topBar.add(actions, BorderLayout.WEST);
         topBar.add(searchPanel, BorderLayout.EAST);
 
-        JPanel north = new JPanel(new BorderLayout(6, 6));
+        JPanel north = new JPanel(new BorderLayout(0, 8));
+        north.setOpaque(false);
         north.add(form, BorderLayout.CENTER);
         north.add(topBar, BorderLayout.SOUTH);
 
-        root.add(north, BorderLayout.NORTH);
-        root.add(new JScrollPane(table), BorderLayout.CENTER);
+        body.add(north, BorderLayout.NORTH);
+        body.add(new JScrollPane(table), BorderLayout.CENTER);
+        root.add(body, BorderLayout.CENTER);
         setContentPane(root);
 
         cmbPaket.addActionListener(e -> {
@@ -167,6 +191,7 @@ public class FrmProjectEvent extends JDialog {
         btnHapus.addActionListener(e -> hapus());
         btnReset.addActionListener(e -> resetForm());
         btnCari.addActionListener(e -> muatData());
+        txtCari.addActionListener(e -> muatData());
     }
 
     private void muatCombo() {
@@ -183,19 +208,13 @@ public class FrmProjectEvent extends JDialog {
 
     private void selectKlienById(int id) {
         for (int i = 0; i < cmbKlien.getItemCount(); i++) {
-            if (cmbKlien.getItemAt(i).getIdKlien() == id) {
-                cmbKlien.setSelectedIndex(i);
-                break;
-            }
+            if (cmbKlien.getItemAt(i).getIdKlien() == id) { cmbKlien.setSelectedIndex(i); break; }
         }
     }
 
     private void selectPaketById(int id) {
         for (int i = 0; i < cmbPaket.getItemCount(); i++) {
-            if (cmbPaket.getItemAt(i).getIdPaket() == id) {
-                cmbPaket.setSelectedIndex(i);
-                break;
-            }
+            if (cmbPaket.getItemAt(i).getIdPaket() == id) { cmbPaket.setSelectedIndex(i); break; }
         }
     }
 
