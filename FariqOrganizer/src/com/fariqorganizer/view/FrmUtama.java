@@ -25,6 +25,7 @@ public class FrmUtama extends JFrame {
     private final JMenuItem miVendor = new JMenuItem("Data Vendor");
     private final JMenuItem miProject = new JMenuItem("Project Event & Progres");
     private final JMenuItem miRincian = new JMenuItem("Rincian Anggaran & Penugasan Vendor");
+    private final JMenuItem miLaporan = new JMenuItem("Pusat Laporan & Ekspor PDF");
     private final JMenuItem miLogout = new JMenuItem("Logout");
     private final JMenuItem miKeluar = new JMenuItem("Keluar Aplikasi");
 
@@ -57,6 +58,9 @@ public class FrmUtama extends JFrame {
         mTransaksi.add(miProject);
         mTransaksi.add(miRincian);
 
+        JMenu mLaporan = new JMenu("Laporan");
+        mLaporan.add(miLaporan);
+
         JMenu mSesi = new JMenu("Sesi");
         mSesi.add(miLogout);
         mSesi.addSeparator();
@@ -64,6 +68,7 @@ public class FrmUtama extends JFrame {
 
         menuBar.add(mMaster);
         menuBar.add(mTransaksi);
+        menuBar.add(mLaporan);
         menuBar.add(mSesi);
         setJMenuBar(menuBar);
 
@@ -104,7 +109,7 @@ public class FrmUtama extends JFrame {
         }
         root.add(grid, BorderLayout.CENTER);
 
-        JLabel footer = new JLabel("Aplikasi Manajemen Jasa Event Organizer - Pemrograman Desktop (Tahap 2)", SwingConstants.CENTER);
+        JLabel footer = new JLabel("Aplikasi Manajemen Jasa Event Organizer - Pemrograman Desktop (Tahap 3 - Produk Akhir)", SwingConstants.CENTER);
         footer.setFont(new Font("SansSerif", Font.ITALIC, 11));
         footer.setForeground(Color.GRAY);
         root.add(footer, BorderLayout.SOUTH);
@@ -128,6 +133,7 @@ public class FrmUtama extends JFrame {
 
         miRincian.addActionListener(e -> new FrmRincianAnggaran(this).setVisible(true));
         btnRincian.addActionListener(e -> new FrmRincianAnggaran(this).setVisible(true));
+        miLaporan.addActionListener(e -> new FrmLaporan(this).setVisible(true));
 
         miLogout.addActionListener(e -> {
             int ok = JOptionPane.showConfirmDialog(this, "Yakin ingin logout?", "Konfirmasi Logout", JOptionPane.YES_NO_OPTION);

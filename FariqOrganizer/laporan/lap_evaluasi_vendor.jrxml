@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="lap_evaluasi_vendor" pageWidth="595" pageHeight="842" columnWidth="535"
+              leftMargin="30" rightMargin="30" topMargin="25" bottomMargin="25">
+    <parameter name="P_KATEGORI" class="java.lang.String">
+        <defaultValueExpression><![CDATA["Semua"]]></defaultValueExpression>
+    </parameter>
+    <queryString><![CDATA[
+        SELECT v.nama_vendor, v.kategori,
+               COUNT(d.id_detail) AS total_penugasan,
+               ROUND(AVG(d.nilai_vendor), 2) AS rata_nilai,
+               SUM(d.subtotal) AS total_nilai_kontrak
+        FROM tbl_vendor v
+        LEFT JOIN tbl_detail_anggaran d ON v.id_vendor = d.id_vendor
+        WHERE ($P{P_KATEGORI} = 'Semua' OR v.kategori = $P{P_KATEGORI})
+        GROUP BY v.id_vendor, v.nama_vendor, v.kategori
+        ORDER BY rata_nilai DESC, total_penugasan DESC
+    ]]></queryString>
+    <field name="nama_vendor" class="java.lang.String"/>
+    <field name="kategori" class="java.lang.String"/>
+    <field name="total_penugasan" class="java.lang.Long"/>
+    <field name="rata_nilai" class="java.math.BigDecimal"/>
+    <field name="total_nilai_kontrak" class="java.math.BigDecimal"/>
+    <title>
+        <band height="60">
+            <staticText>
+                <reportElement x="0" y="0" width="535" height="24"/>
+                <textElement textAlignment="Center"><font size="15" isBold="true"/></textElement>
+                <text><![CDATA[FARIQ ORGANIZER - LAPORAN EVALUASI KINERJA VENDOR]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="28" width="535" height="16"/>
+                <textElement textAlignment="Center"/>
+                <textFieldExpression><![CDATA["Rekapitulasi Skor Kinerja Vendor (Skala 1-5) | Kategori: " + $P{P_KATEGORI}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="22">
+            <staticText><reportElement x="0" y="2" width="180" height="18"/><text><![CDATA[Nama Vendor]]></text></staticText>
+            <staticText><reportElement x="180" y="2" width="90" height="18"/><text><![CDATA[Kategori]]></text></staticText>
+            <staticText><reportElement x="270" y="2" width="70" height="18"/><text><![CDATA[Penugasan]]></text></staticText>
+            <staticText><reportElement x="340" y="2" width="75" height="18"/><text><![CDATA[Rata-rata]]></text></staticText>
+            <staticText><reportElement x="415" y="2" width="120" height="18"/><text><![CDATA[Total Kontrak (Rp)]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="20">
+            <textField><reportElement x="0" y="2" width="180" height="16"/><textFieldExpression><![CDATA[$F{nama_vendor}]]></textFieldExpression></textField>
+            <textField><reportElement x="180" y="2" width="90" height="16"/><textFieldExpression><![CDATA[$F{kategori}]]></textFieldExpression></textField>
+            <textField><reportElement x="270" y="2" width="70" height="16"/><textFieldExpression><![CDATA[$F{total_penugasan}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="340" y="2" width="75" height="16"/><textFieldExpression><![CDATA[$F{rata_nilai}]]></textFieldExpression></textField>
+            <textField pattern="#,##0" isBlankWhenNull="true"><reportElement x="415" y="2" width="120" height="16"/><textFieldExpression><![CDATA[$F{total_nilai_kontrak}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <summary>
+        <band height="190">
+            <barChart>
+                <chart><reportElement x="0" y="10" width="535" height="175"/></chart>
+                <categoryDataset>
+                    <categorySeries>
+                        <seriesExpression><![CDATA["Rata-rata Nilai Vendor"]]></seriesExpression>
+                        <categoryExpression><![CDATA[$F{nama_vendor}]]></categoryExpression>
+                        <valueExpression><![CDATA[$F{rata_nilai} == null ? 0 : $F{rata_nilai}]]></valueExpression>
+                    </categorySeries>
+                </categoryDataset>
+                <barPlot><plot/><itemLabel/></barPlot>
+            </barChart>
+        </band>
+    </summary>
+</jasperReport>

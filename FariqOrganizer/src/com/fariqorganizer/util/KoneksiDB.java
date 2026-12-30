@@ -19,13 +19,21 @@ public class KoneksiDB {
     private static Properties loadProperties() throws IOException {
         if (props == null) {
             props = new Properties();
-            try (InputStream in = new FileInputStream(CONFIG_FILE)) {
-                props.load(in);
-            } catch (IOException ex) {
+            String[] candidates = {"config/" + CONFIG_FILE, CONFIG_FILE, "FariqOrganizer/" + CONFIG_FILE};
+            boolean loaded = false;
+            for (String path : candidates) {
+                try (InputStream in = new FileInputStream(path)) {
+                    props.load(in);
+                    loaded = true;
+                    break;
+                } catch (IOException ignored) {
+                }
+            }
+            if (!loaded) {
                 // Fallback: baca dari classpath jika tidak ditemukan di direktori kerja
                 try (InputStream cp = KoneksiDB.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
                     if (cp == null) {
-                        throw new IOException("Berkas konfigurasi " + CONFIG_FILE + " tidak ditemukan.", ex);
+                        throw new IOException("Berkas konfigurasi " + CONFIG_FILE + " tidak ditemukan.");
                     }
                     props.load(cp);
                 }

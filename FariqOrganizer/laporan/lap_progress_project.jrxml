@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="lap_progress_project" pageWidth="595" pageHeight="842" columnWidth="535"
+              leftMargin="30" rightMargin="30" topMargin="25" bottomMargin="25">
+    <parameter name="P_STATUS" class="java.lang.String">
+        <defaultValueExpression><![CDATA["Semua"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="P_DICETAK_OLEH" class="java.lang.String"/>
+    <queryString><![CDATA[
+        SELECT p.kode_project, p.nama_event, k.nama_klien, pk.nama_paket,
+               p.tanggal_event, p.status_project, p.persentase_progres
+        FROM tbl_project_event p
+        JOIN tbl_klien k ON p.id_klien = k.id_klien
+        JOIN tbl_paket_event pk ON p.id_paket = pk.id_paket
+        WHERE ($P{P_STATUS} = 'Semua' OR p.status_project = $P{P_STATUS})
+        ORDER BY p.tanggal_event ASC
+    ]]></queryString>
+    <field name="kode_project" class="java.lang.String"/>
+    <field name="nama_event" class="java.lang.String"/>
+    <field name="nama_klien" class="java.lang.String"/>
+    <field name="nama_paket" class="java.lang.String"/>
+    <field name="tanggal_event" class="java.sql.Date"/>
+    <field name="status_project" class="java.lang.String"/>
+    <field name="persentase_progres" class="java.lang.Integer"/>
+    <title>
+        <band height="65">
+            <staticText>
+                <reportElement x="0" y="0" width="535" height="24"/>
+                <textElement textAlignment="Center"><font size="15" isBold="true"/></textElement>
+                <text><![CDATA[FARIQ ORGANIZER - LAPORAN PROGRESS PROJECT EVENT]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="26" width="535" height="16"/>
+                <textElement textAlignment="Center"><font size="10"/></textElement>
+                <text><![CDATA[Jl. Raya Ciniru - Kadugede, Longkewang, Kab. Kuningan, Jawa Barat 45561]]></text>
+            </staticText>
+        </band>
+    </title>
+    <pageHeader>
+        <band height="24">
+            <textField>
+                <reportElement x="0" y="4" width="320" height="16"/>
+                <textFieldExpression><![CDATA["Filter Status: " + $P{P_STATUS}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="330" y="4" width="205" height="16"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Dicetak oleh: " + $P{P_DICETAK_OLEH}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+    <columnHeader>
+        <band height="22">
+            <staticText><reportElement x="0" y="2" width="75" height="18"/><text><![CDATA[Kode]]></text></staticText>
+            <staticText><reportElement x="75" y="2" width="155" height="18"/><text><![CDATA[Nama Event]]></text></staticText>
+            <staticText><reportElement x="230" y="2" width="105" height="18"/><text><![CDATA[Klien]]></text></staticText>
+            <staticText><reportElement x="335" y="2" width="75" height="18"/><text><![CDATA[Tanggal]]></text></staticText>
+            <staticText><reportElement x="410" y="2" width="75" height="18"/><text><![CDATA[Status]]></text></staticText>
+            <staticText><reportElement x="485" y="2" width="50" height="18"/><text><![CDATA[Progres]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="20">
+            <textField><reportElement x="0" y="2" width="75" height="16"/><textFieldExpression><![CDATA[$F{kode_project}]]></textFieldExpression></textField>
+            <textField><reportElement x="75" y="2" width="155" height="16"/><textFieldExpression><![CDATA[$F{nama_event}]]></textFieldExpression></textField>
+            <textField><reportElement x="230" y="2" width="105" height="16"/><textFieldExpression><![CDATA[$F{nama_klien}]]></textFieldExpression></textField>
+            <textField pattern="dd-MM-yyyy"><reportElement x="335" y="2" width="75" height="16"/><textFieldExpression><![CDATA[$F{tanggal_event}]]></textFieldExpression></textField>
+            <textField><reportElement x="410" y="2" width="75" height="16"/><textFieldExpression><![CDATA[$F{status_project}]]></textFieldExpression></textField>
+            <textField><reportElement x="485" y="2" width="50" height="16"/><textFieldExpression><![CDATA[$F{persentase_progres} + "%"]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <pageFooter>
+        <band height="20">
+            <textField><reportElement x="415" y="2" width="120" height="16"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA["Halaman " + $V{PAGE_NUMBER}]]></textFieldExpression></textField>
+        </band>
+    </pageFooter>
+</jasperReport>

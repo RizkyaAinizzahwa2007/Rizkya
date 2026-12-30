@@ -1,0 +1,9 @@
+{
+    "java.project.sourcePaths": [
+        "FariqOrganizer/src"
+    ],
+    "java.project.outputPath": "FariqOrganizer/build/classes",
+    "java.project.referencedLibraries": [
+        "FariqOrganizer/lib/**/*.jar"
+    ]
+}

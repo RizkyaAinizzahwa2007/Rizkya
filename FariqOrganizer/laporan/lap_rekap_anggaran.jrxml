@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="lap_rekap_anggaran" pageWidth="595" pageHeight="842" columnWidth="535"
+              leftMargin="30" rightMargin="30" topMargin="25" bottomMargin="25">
+    <parameter name="P_ID_PROJECT" class="java.lang.Integer"/>
+    <parameter name="P_DICETAK_OLEH" class="java.lang.String"/>
+    <queryString><![CDATA[
+        SELECT p.kode_project, p.nama_event, k.nama_klien, p.anggaran_disepakati, p.total_anggaran,
+               (p.anggaran_disepakati - p.total_anggaran) AS sisa_anggaran,
+               d.nama_item, COALESCE(v.nama_vendor, '-') AS nama_vendor,
+               d.jumlah, d.harga_satuan, d.subtotal, d.status_item
+        FROM tbl_project_event p
+        JOIN tbl_klien k ON p.id_klien = k.id_klien
+        JOIN tbl_detail_anggaran d ON p.id_project = d.id_project
+        LEFT JOIN tbl_vendor v ON d.id_vendor = v.id_vendor
+        WHERE p.id_project = $P{P_ID_PROJECT}
+        ORDER BY d.id_detail ASC
+    ]]></queryString>
+    <field name="kode_project" class="java.lang.String"/>
+    <field name="nama_event" class="java.lang.String"/>
+    <field name="nama_klien" class="java.lang.String"/>
+    <field name="anggaran_disepakati" class="java.math.BigDecimal"/>
+    <field name="total_anggaran" class="java.math.BigDecimal"/>
+    <field name="sisa_anggaran" class="java.math.BigDecimal"/>
+    <field name="nama_item" class="java.lang.String"/>
+    <field name="nama_vendor" class="java.lang.String"/>
+    <field name="jumlah" class="java.lang.Integer"/>
+    <field name="harga_satuan" class="java.math.BigDecimal"/>
+    <field name="subtotal" class="java.math.BigDecimal"/>
+    <field name="status_item" class="java.lang.String"/>
+    <variable name="V_TOTAL_SUBTOTAL" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{subtotal}]]></variableExpression>
+    </variable>
+    <title>
+        <band height="65">
+            <staticText>
+                <reportElement x="0" y="0" width="535" height="24"/>
+                <textElement textAlignment="Center"><font size="15" isBold="true"/></textElement>
+                <text><![CDATA[FARIQ ORGANIZER - LAPORAN REKAP ANGGARAN PER EVENT]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="28" width="535" height="18"/>
+                <textElement textAlignment="Center"/>
+                <textFieldExpression><![CDATA[$F{kode_project} + " - " + $F{nama_event} + " (Klien: " + $F{nama_klien} + ")"]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="22">
+            <staticText><reportElement x="0" y="2" width="165" height="18"/><text><![CDATA[Nama Item]]></text></staticText>
+            <staticText><reportElement x="165" y="2" width="115" height="18"/><text><![CDATA[Vendor]]></text></staticText>
+            <staticText><reportElement x="280" y="2" width="40" height="18"/><text><![CDATA[Qty]]></text></staticText>
+            <staticText><reportElement x="320" y="2" width="80" height="18"/><text><![CDATA[Harga Satuan]]></text></staticText>
+            <staticText><reportElement x="400" y="2" width="80" height="18"/><text><![CDATA[Subtotal]]></text></staticText>
+            <staticText><reportElement x="480" y="2" width="55" height="18"/><text><![CDATA[Status]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="20">
+            <textField><reportElement x="0" y="2" width="165" height="16"/><textFieldExpression><![CDATA[$F{nama_item}]]></textFieldExpression></textField>
+            <textField><reportElement x="165" y="2" width="115" height="16"/><textFieldExpression><![CDATA[$F{nama_vendor}]]></textFieldExpression></textField>
+            <textField><reportElement x="280" y="2" width="40" height="16"/><textFieldExpression><![CDATA[$F{jumlah}]]></textFieldExpression></textField>
+            <textField pattern="#,##0"><reportElement x="320" y="2" width="80" height="16"/><textFieldExpression><![CDATA[$F{harga_satuan}]]></textFieldExpression></textField>
+            <textField pattern="#,##0"><reportElement x="400" y="2" width="80" height="16"/><textFieldExpression><![CDATA[$F{subtotal}]]></textFieldExpression></textField>
+            <textField><reportElement x="480" y="2" width="55" height="16"/><textFieldExpression><![CDATA[$F{status_item}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <summary>
+        <band height="65">
+            <textField pattern="Rp#,##0"><reportElement x="335" y="6" width="200" height="18"/><textFieldExpression><![CDATA["Total Rincian: " + $V{V_TOTAL_SUBTOTAL}]]></textFieldExpression></textField>
+            <textField pattern="Rp#,##0"><reportElement x="335" y="24" width="200" height="18"/><textFieldExpression><![CDATA["Anggaran Disepakati: " + $F{anggaran_disepakati}]]></textFieldExpression></textField>
+            <textField pattern="Rp#,##0"><reportElement x="335" y="42" width="200" height="18"/><textFieldExpression><![CDATA["Sisa Anggaran: " + $F{sisa_anggaran}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>
